@@ -42,6 +42,8 @@ API: `POST /upload-url`, `POST /upload/confirm`, `GET /download-url`, `DELETE /o
 
 **Test UI:** With the media service running, open **http://localhost:8080/** in a browser to upload images and view them by key.
 
+**Benchmark:** Run load tests against the media service (upload flow and download-url). See [docs/benchmarking.md](docs/benchmarking.md). Example: `go run ./cmd/benchmark -uploads 100 -concurrency 4`
+
 ## Documentation
 
 - [Architecture](docs/architecture.md) — Storage design, MinIO, erasure coding, K8s topology.
