@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "shardvault-minio.fullname" . }}
+  labels:
+    {{- include "shardvault-minio.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: api
+      port: 9000
+      targetPort: 9000
+      protocol: TCP
+    {{- if .Values.console.enabled }}
+    - name: console
+      port: 9001
+      targetPort: 9001
+      protocol: TCP
+    {{- end }}
+  selector:
+    app.kubernetes.io/name: {{ include "shardvault-minio.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}

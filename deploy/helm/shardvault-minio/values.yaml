@@ -1,0 +1,79 @@
+# ShardVault MinIO - Lighter defaults to get running (e.g. minikube)
+# For production: use values-production.yaml or set replicaCount 6+, larger persistence, required anti-affinity.
+
+replicaCount: 4
+drivesPerNode: 1
+
+image:
+  repository: minio/minio
+  tag: RELEASE.2024-12-13T22-19-12Z
+  pullPolicy: IfNotPresent
+
+# Existing secret for MINIO_ROOT_USER and MINIO_ROOT_PASSWORD (keys: rootUser, rootPassword)
+# If not set, a secret is created from minio.auth below (not for production).
+existingSecret: ""
+
+minio:
+  auth:
+    rootUser: "minioadmin"
+    rootPassword: "minioadmin"
+
+# Storage
+storageClass: ""  # Use cluster default if empty
+persistence:
+  size: 1Gi
+
+# Resources - light so it runs on minikube / small clusters
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1
+    memory: 2Gi
+
+# Pod anti-affinity: spread MinIO pods across nodes.
+# Use "preferred" for single-node (e.g. minikube) so all pods can schedule; use "required" only with 6+ nodes.
+antiAffinity: preferred  # required | preferred | none
+
+# Probes - generous delays so MinIO can start on slow nodes
+livenessProbe:
+  httpGet:
+    path: /minio/health/live
+    port: 9000
+  initialDelaySeconds: 45
+  periodSeconds: 15
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /minio/health/ready
+    port: 9000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+# Console (optional; disable in production or expose via Ingress only)
+console:
+  enabled: true
+  port: 9001
+
+# Node selector for dedicated storage node pool (optional)
+nodeSelector: {}
+
+# Tolerations for dedicated storage nodes (optional)
+tolerations: []
+
+# Security context
+podSecurityContext:
+  fsGroup: 1000
+securityContext:
+  runAsUser: 1000
+  runAsNonRoot: true
+  readOnlyRootFilesystem: false
+
+# Network policy (allow media service -> MinIO; deny default)
+networkPolicy:
+  enabled: false

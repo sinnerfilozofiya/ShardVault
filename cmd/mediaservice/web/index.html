@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShardVault – Upload & View Images</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem; }
+    h1 { font-size: 1.25rem; margin-bottom: 1rem; }
+    section { margin-bottom: 1.5rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; }
+    label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
+    input[type="text"], input[type="file"] { width: 100%; padding: 0.5rem; margin-bottom: 0.75rem; }
+    button { padding: 0.5rem 1rem; background: #333; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error { color: #c00; margin-top: 0.5rem; }
+    .success { color: #080; margin-top: 0.5rem; }
+    .preview { margin-top: 1rem; }
+    .preview img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #ddd; }
+    #apiBase { font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h1>ShardVault – Upload & View Images</h1>
+
+  <section>
+    <label for="apiBase">API base URL</label>
+    <input type="text" id="apiBase" value="http://localhost:8080" placeholder="http://localhost:8080" />
+  </section>
+
+  <section>
+    <h2>Upload image</h2>
+    <label for="user">User ID</label>
+    <input type="text" id="user" value="test-user" placeholder="test-user" />
+    <label for="file">Image file</label>
+    <input type="file" id="file" accept="image/*" />
+    <button type="button" id="uploadBtn">Upload</button>
+    <p id="uploadMsg" class="error"></p>
+    <p id="uploadedKey" class="success"></p>
+  </section>
+
+  <section>
+    <h2>View image by key</h2>
+    <label for="key">Object key (e.g. images/photo.jpg)</label>
+    <input type="text" id="key" placeholder="images/photo.jpg" />
+    <button type="button" id="viewBtn">View</button>
+    <p id="viewMsg" class="error"></p>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <script>
+    const apiBase = () => document.getElementById('apiBase').value.replace(/\/$/, '');
+    const user = () => document.getElementById('user').value.trim();
+    const setUploadMsg = (text, isError) => {
+      const el = document.getElementById('uploadMsg');
+      const keyEl = document.getElementById('uploadedKey');
+      el.textContent = isError ? text : '';
+      el.className = isError ? 'error' : 'success';
+      keyEl.textContent = !isError && text ? text : '';
+    };
+    const setViewMsg = (text, isError) => {
+      const el = document.getElementById('viewMsg');
+      el.textContent = text || '';
+      el.className = isError ? 'error' : 'success';
+    };
+
+    document.getElementById('uploadBtn').addEventListener('click', async () => {
+      const fileInput = document.getElementById('file');
+      const file = fileInput.files[0];
+      if (!file) { setUploadMsg('Choose a file', true); return; }
+      const uid = user();
+      if (!uid) { setUploadMsg('Set User ID', true); return; }
+
+      const key = 'images/' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      setUploadMsg('Uploading…', false);
+      document.getElementById('uploadBtn').disabled = true;
+
+      try {
+        const res = await fetch(apiBase() + '/upload-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key,
+            content_type: file.type,
+            content_length: file.size,
+            user_id: uid,
+          }),
+        });
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(t || res.statusText);
+        }
+        const { upload_url } = await res.json();
+        const putRes = await fetch(upload_url, {
+          method: 'PUT',
+          body: file,
+          headers: { 'Content-Type': file.type },
+        });
+        if (!putRes.ok) throw new Error('Upload to storage failed: ' + putRes.status);
+
+        const etag = putRes.headers.get('ETag') || '';
+        await fetch(apiBase() + '/upload/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key,
+            user_id: uid,
+            content_type: file.type,
+            size: file.size,
+            etag: etag.replace(/"/g, ''),
+          }),
+        });
+        setUploadMsg('');
+        document.getElementById('uploadedKey').textContent = 'Uploaded as: ' + key;
+        document.getElementById('key').value = key;
+      } catch (e) {
+        setUploadMsg(e.message || 'Upload failed', true);
+      }
+      document.getElementById('uploadBtn').disabled = false;
+    });
+
+    document.getElementById('viewBtn').addEventListener('click', async () => {
+      const key = document.getElementById('key').value.trim();
+      const uid = user();
+      if (!key) { setViewMsg('Enter an object key', true); return; }
+
+      document.getElementById('preview').innerHTML = '';
+      setViewMsg('Loading…', false);
+
+      try {
+        const res = await fetch(apiBase() + '/download-url?key=' + encodeURIComponent(key) + '&user_id=' + encodeURIComponent(uid || ''));
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(t || res.statusText);
+        }
+        const { download_url } = await res.json();
+        document.getElementById('preview').innerHTML = '<img src="' + download_url + '" alt="Preview" />';
+        setViewMsg('', false);
+      } catch (e) {
+        setViewMsg(e.message || 'Failed to get URL', true);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Example production values. Use with: helm install -f values-production.yaml ...
+# Provide credentials via existingSecret; do not commit real credentials.
+
+replicaCount: 6
+drivesPerNode: 1
+
+image:
+  tag: RELEASE.2024-12-13T22-19-12Z
+  pullPolicy: IfNotPresent
+
+existingSecret: "minio-credentials"  # Create secret with rootUser, rootPassword
+
+storageClass: "fast-ssd"  # Use StorageClass with reclaimPolicy: Retain
+persistence:
+  size: 5Gi
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 2Gi
+  limits:
+    cpu: 2
+    memory: 4Gi
+
+antiAffinity: required
+
+networkPolicy:
+  enabled: true
+
+console:
+  enabled: false  # Or expose via Ingress only

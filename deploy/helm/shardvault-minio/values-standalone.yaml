@@ -1,0 +1,18 @@
+# Single-pod MinIO - no distributed mode. Easiest way to get running (minikube, dev).
+# Install: helm install shardvault-minio deploy/helm/shardvault-minio -n shardvault -f deploy/helm/shardvault-minio/values-standalone.yaml
+
+replicaCount: 1
+drivesPerNode: 1
+
+antiAffinity: none
+
+persistence:
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

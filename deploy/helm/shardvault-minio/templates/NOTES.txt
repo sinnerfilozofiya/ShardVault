@@ -1,0 +1,14 @@
+ShardVault MinIO has been deployed.
+
+  Total drives: {{ .Values.replicaCount }} nodes x {{ .Values.drivesPerNode }} drives = {{ mul .Values.replicaCount .Values.drivesPerNode }} drives
+  (Erasure coding: use 6+ drives for EC:4, 12+ for EC:8.)
+
+  API endpoint (in-cluster): http://{{ include "shardvault-minio.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:9000
+  {{- if .Values.console.enabled }}
+
+  Console: http://{{ include "shardvault-minio.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:9001
+  {{- end }}
+
+  Credentials: use existingSecret or the created secret '{{ include "shardvault-minio.fullname" . }}-auth' (rootUser, rootPassword).
+
+  Rolling upgrades: ensure at most one pod is down at a time to preserve quorum.

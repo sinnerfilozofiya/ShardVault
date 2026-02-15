@@ -1,0 +1,15 @@
+# Minikube / single-node: same as default values (4 replicas, light resources).
+# For the absolute minimum (1 pod), use values-standalone.yaml instead.
+# Install: helm install shardvault-minio deploy/helm/shardvault-minio -n shardvault -f deploy/helm/shardvault-minio/values-minikube.yaml
+
+antiAffinity: preferred
+replicaCount: 4
+persistence:
+  size: 1Gi
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1
+    memory: 2Gi

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: shardvault-minio
+description: Distributed MinIO object storage for ShardVault (S3-compatible, erasure-coded, HA)
+type: application
+version: 0.1.0
+appVersion: "RELEASE.2024-12-13T22-19-12Z"
+kubeVersion: ">=1.21.0"
+maintainers:
+  - name: ShardVault
+    url: https://github.com/shardvault/shardvault
